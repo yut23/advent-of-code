@@ -8,17 +8,17 @@
 #ifndef DAY02_HPP_UQLCYR2G
 #define DAY02_HPP_UQLCYR2G
 
-#include <stdexcept> // for out_of_range
-#include <string>    // for string
+#include <stdexcept>   // for out_of_range
+#include <string_view> // for string
 
 namespace aoc::day02 {
 
-constexpr std::string lookup = "roygbv";
+constexpr std::string_view lookup = "roygbv";
 constexpr size_t MODULUS = lookup.size();
 
 int char_to_index(char c) {
     size_t value = lookup.find(c);
-    if (value == std::string::npos) {
+    if (value == lookup.npos) {
         throw std::out_of_range("c must be one of roygbv");
     }
     return static_cast<int>(value);
