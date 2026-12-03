@@ -9,7 +9,7 @@
 #define DAY02_HPP_UQLCYR2G
 
 #include <stdexcept>   // for out_of_range
-#include <string_view> // for string
+#include <string_view> // for string_view
 
 namespace aoc::day02 {
 
@@ -19,13 +19,13 @@ constexpr size_t MODULUS = lookup.size();
 int char_to_index(char c) {
     size_t value = lookup.find(c);
     if (value == lookup.npos) {
-        throw std::out_of_range("c must be one of roygbv");
+        throw std::out_of_range("char must be one of roygbv");
     }
     return static_cast<int>(value);
 }
 
-int distance(int current, int next) {
-    return (next - (current % MODULUS) - 1 + MODULUS) % MODULUS + 1;
+int advance(int current, int next) {
+    return current + (next - (current % MODULUS) - 1 + MODULUS) % MODULUS + 1;
 }
 
 } // namespace aoc::day02
