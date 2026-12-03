@@ -143,7 +143,11 @@ handle_input_arg() {
   return 0
 }
 finalize_input_args() {
-  input_path="input/day$day/$input_name"
+  if [[ $input_name == /* ]]; then
+    input_path=$input_name
+  else
+    input_path="input/day$day/$input_name"
+  fi
   if ! [[ -e "$input_path" ]]; then
     if [[ $input_name == input.txt ]]; then
       bash "$TOOLS_DIR/get_input.sh" "$day" "$AOC_YEAR"
