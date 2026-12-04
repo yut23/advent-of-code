@@ -8,14 +8,16 @@
 #ifndef GAUSS_ELIM_HPP_SVFEFUHA
 #define GAUSS_ELIM_HPP_SVFEFUHA
 
-#include "ds/grid.hpp"   // for Grid
-#include "lib.hpp"       // for DEBUG
+#include "ds/grid.hpp" // for Grid
+#include "lib.hpp"     // for DEBUG
+#include "unit_test/pretty_print.hpp"
 #include "util/util.hpp" // for always_false // IWYU pragma: keep
 #include <cassert>       // for assert
 #include <concepts>      // for signed_integral, floating_point
 #include <cstdlib>       // for size_t, abs
+#include <iomanip>       // for setw
 #include <iostream>      // for ostream, cerr
-#include <numeric>       // for gcd
+#include <numeric>       // for gcd, lcm
 #include <optional>      // for optional
 #include <utility>       // for swap
 #include <vector>        // for vector
@@ -78,7 +80,7 @@ struct RowPermuter {
                 os << std::setw(field_width) << pretty_print::repr(value);
                 ++c;
             }
-            os << " | " << std::setw(field_width)
+            os << " | " << std::setw(field_width + 1)
                << pretty_print::repr(vec[row_order[r]]);
             os << ']' << (r == grid.height - 1 ? "]" : ",\n");
         }

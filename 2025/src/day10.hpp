@@ -12,21 +12,19 @@
 #include "gauss_elim.hpp"      // for RowPermuter, gauss_jordan
 #include "graph_traversal.hpp" // for bfs
 #include "lib.hpp"             // for read_vector, expect_input, csv_formatter
-#ifdef DEBUG_MODE
-#include "unit_test/pretty_print.hpp"
-#endif
+#include "unit_test/pretty_print.hpp" // for repr
 
-#include <algorithm>  // for ranges::copy, ranges::max
+#include <algorithm>  // for ranges::any_of, ranges::copy, ranges::max
 #include <cassert>    // for assert
 #include <compare>    // for strong_ordering
-#include <cstddef>    // for size_t
 #include <cstdint>    // for uint16_t
+#include <cstdlib>    // for abs, size_t
 #include <functional> // for identity, less (ranges::max)
 #include <iomanip>    // for setw
 #include <iostream>   // for istream, ostream, ios_base, ws
-#include <numeric>    // for reduce
+#include <numeric>    // for lcm, reduce
 #include <optional>   // for optional
-#include <utility>    // for move
+#include <utility>    // for move, pair, make_pair
 #include <vector>     // for vector
 
 namespace aoc::day10 {
@@ -106,6 +104,7 @@ int Machine::min_presses<aoc::PART_1>() const {
                            BfsEntry::is_target, {});
 }
 
+struct CompressedMatrix;
 struct Part2Solver {
     const Machine &machine;
     aoc::ds::Grid<int> mtx;
@@ -121,12 +120,12 @@ struct Part2Solver {
     std::vector<int> free_vars{};
     int upper_bound;
 
-    std::optional<int>
-    total_presses(const std::vector<int> &free_presses) const;
-
     // returns the minimum number of presses, or {} if no valid assignments
     // were found
-    std::optional<int> recurse_free_presses(std::vector<int> &presses) const;
+    std::optional<int> recurse_free_presses(const CompressedMatrix &comp,
+                                            std::vector<int> &presses) const;
+
+    friend struct CompressedMatrix;
 };
 
 Part2Solver::Part2Solver(const Machine &machine_)
@@ -185,79 +184,165 @@ void Part2Solver::reduce_matrix() {
     }
 }
 
+struct CompressedMatrix {
+    int height;
+    std::vector<int> diag;
+    aoc::ds::Grid<int> free_mtx;
+    std::vector<int> rhs;
+
+    int sum_lcm;
+    int sum_const;
+    std::vector<int> sum_free;
+
+    explicit CompressedMatrix(const Part2Solver &solver);
+
+    std::optional<int>
+    total_presses(const std::vector<int> &free_presses) const;
+};
+
+CompressedMatrix::CompressedMatrix(const Part2Solver &solver)
+    : height(solver.mtx.width - solver.free_vars.size()), diag(height),
+      free_mtx(solver.free_vars.size(), height), rhs(height),
+      sum_free(free_mtx.width) {
+    auto free_vars_it = solver.free_vars.begin(),
+         free_vars_end = solver.free_vars.end();
+    int free_col = 0;
+    sum_lcm = 1;
+    for (int r = 0, c = 0; c < solver.mtx.width; ++r, ++c) {
+        if (free_vars_it != free_vars_end && c == *free_vars_it) {
+            // copy column to free_mtx
+            for (int i = 0; i < height; ++i) {
+                free_mtx.at(free_col, i) = solver.rp(solver.mtx, i, c);
+            }
+            ++free_col;
+            ++free_vars_it;
+            --r;
+            continue;
+        }
+        diag[r] = solver.rp(solver.mtx, r, c);
+        sum_lcm = std::lcm(sum_lcm, diag[r]);
+        rhs[r] = solver.rp(solver.rhs, r);
+    }
+
+    sum_const = 0;
+    for (int r = 0; r < height; ++r) {
+        int factor = sum_lcm / diag[r];
+        sum_const += rhs[r] * factor;
+        for (int c = 0; c < free_mtx.width; ++c) {
+            sum_free[c] -= free_mtx.at(c, r) * factor;
+        }
+    }
+    // add free presses
+    for (int c = 0; c < free_mtx.width; ++c) {
+        sum_free[c] += sum_lcm;
+    }
+}
+
+std::optional<int>
+CompressedMatrix::total_presses(const std::vector<int> &free_presses) const {
+    int total = 0;
+    for (int r = 0; r < height; ++r) {
+        int factor = sum_lcm / diag[r];
+        int button_presses = rhs[r] * factor;
+        for (int c = 0; c < free_mtx.width; ++c) {
+            button_presses -= free_mtx.at(c, r) * free_presses[c] * factor;
+        }
+        if (button_presses < 0 || button_presses % sum_lcm != 0) {
+            return {};
+        }
+        total += button_presses;
+    }
+    total += std::reduce(free_presses.begin(), free_presses.end()) * sum_lcm;
+    if (total % sum_lcm != 0) {
+        return {};
+    }
+    return total / sum_lcm;
+}
+
+std::ostream &operator<<(std::ostream &os, const CompressedMatrix &comp) {
+    auto field_width = os.width(0);
+    for (int i = 0; i < comp.height; ++i) {
+        os << '[' << std::setw(field_width)
+           << pretty_print::repr(comp.diag.at(i));
+        os << " | ";
+        for (int j = 0; j < comp.free_mtx.width; ++j) {
+            if (j != 0) {
+                os << ' ';
+            }
+            os << std::setw(field_width)
+               << pretty_print::repr(comp.free_mtx.at(j, i));
+        }
+        os << " | ";
+        os << std::setw(field_width + 1) << pretty_print::repr(comp.rhs.at(i))
+           << ']';
+        if (i != comp.height - 1) {
+            os << '\n';
+        }
+    }
+    return os;
+}
+
 int Part2Solver::min_presses() {
     reduce_matrix();
 
+    CompressedMatrix comp{*this};
     if constexpr (aoc::DEBUG) {
-        if (free_vars.empty()) {
-            std::cerr << "exactly determined\n";
-        } else {
-            std::cerr << "underdetermined, " << free_vars.size()
-                      << " free variable" << (free_vars.size() == 1 ? "" : "s")
-                      << "\n";
+        std::cerr << "compressed matrix:\n" << std::setw(2) << comp << "\n";
+        std::cerr << "total presses";
+        if (comp.sum_lcm > 1) {
+            std::cerr << "*" << comp.sum_lcm;
         }
+        std::cerr << " = " << comp.sum_const;
     }
-
-    if (free_vars.empty()) {
-        // number of presses == sum(rhs)
-        return std::reduce(rhs.begin(), rhs.end());
-    } else {
-        std::vector<int> presses;
-        auto count = recurse_free_presses(presses);
-        assert(count.has_value());
-        return *count;
-    }
-}
-
-std::optional<int>
-Part2Solver::total_presses(const std::vector<int> &free_presses) const {
-    auto free_vars_it = free_vars.begin();
-    auto free_presses_it = free_presses.begin();
-    int r = 0;
-    std::vector<int> presses(mtx.width);
-    for (int c = 0; c < mtx.width; ++c) {
-        if (free_vars_it != free_vars.end() && c == *free_vars_it) {
-            // free variable, substitute the value from the arguments
-            presses[c] = *free_presses_it++;
-            ++free_vars_it;
-        } else {
-            // constrained variable, calculate from matrix
-            //   mtx . [presses[c], *free_presses] = rhs[r]
-            //   presses[c] = (rhs[r] - sum_i(mtx[r, free_vars[i]]
-            //                                * free_presses[i])) / mtx[r, c]
-            int denom = rp(mtx, r, c);
-            if (denom != 0) {
-                int tmp = rp(rhs, r);
-                for (std::size_t i = 0; i < free_presses.size(); ++i) {
-                    tmp -= rp(mtx, r, free_vars[i]) * free_presses[i];
+    bool all_zero = true;
+    for (std::size_t i = 0; i < comp.sum_free.size(); ++i) {
+        int x = comp.sum_free[i];
+        if (x != 0) {
+            all_zero = false;
+            if constexpr (aoc::DEBUG) {
+                std::cerr << (x > 0 ? " + " : " - ");
+                if (std::abs(x) != 1) {
+                    std::cerr << std::abs(x) << "*";
                 }
-                if (tmp % denom != 0) {
-                    return {};
-                }
-                presses[c] = tmp / denom;
-                ++r;
+                std::cerr << "x_" << free_vars[i];
             }
         }
-        if (presses[c] < 0) {
-            return {};
-        }
     }
-    return std::reduce(presses.begin(), presses.end());
+    if constexpr (aoc::DEBUG) {
+        std::cerr << "\n";
+    }
+    if (all_zero) {
+        // sum doesn't depend on any free variables
+        assert(comp.sum_const % comp.sum_lcm == 0);
+        if constexpr (aoc::DEBUG) {
+            std::cerr << comp.sum_const / comp.sum_lcm << "\n";
+        }
+        return comp.sum_const / comp.sum_lcm;
+    }
+
+    std::vector<int> presses{};
+    auto count = recurse_free_presses(comp, presses);
+    assert(count.has_value());
+    if constexpr (aoc::DEBUG) {
+        std::cerr << *count << "\n";
+    }
+    return *count;
 }
 
 std::optional<int>
-Part2Solver::recurse_free_presses(std::vector<int> &presses) const {
+Part2Solver::recurse_free_presses(const CompressedMatrix &comp,
+                                  std::vector<int> &presses) const {
     if (presses.size() == free_vars.size()) {
-        auto result = total_presses(presses);
+        auto result = comp.total_presses(presses);
         return result;
     }
     // add a new free variable to the end
     std::size_t i = presses.size();
     presses.push_back(0);
     std::optional<int> best = {};
-    for (int x = 0; x < upper_bound; ++x) {
+    for (int x = 0; x <= upper_bound; ++x) {
         presses[i] = x;
-        auto result = recurse_free_presses(presses);
+        auto result = recurse_free_presses(comp, presses);
         if (result.has_value() && (!best.has_value() || *result < *best)) {
             best = std::move(result);
         }
