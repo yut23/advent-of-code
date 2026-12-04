@@ -15,16 +15,17 @@ int main(int argc, char **argv) {
 
     auto barcodes = aoc::day04::read_input(infile);
 
-    int part1 = 0;
+    size_t part1 = 0;
+    std::string instructions, full_barcode;
     for (const auto &barcode : barcodes) {
-        std::string instructions = aoc::day04::min_instructions(barcode);
-        if constexpr (aoc::DEBUG) {
-            std::cerr << barcode << ", " << instructions.size() << ": "
-                      << pretty_print::repr(instructions) << "\n";
-        }
+        instructions = aoc::day04::min_instructions(barcode);
         part1 += instructions.size();
+        full_barcode += barcode;
     }
     std::cout << part1 << "\n";
+
+    instructions = aoc::day04::min_instructions(full_barcode);
+    std::cout << instructions.size() << "\n";
 
     return 0;
 }

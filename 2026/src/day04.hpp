@@ -45,9 +45,15 @@ std::string min_instructions(const std::string &barcode) {
     for (size_t len = 1; len <= barcode.size(); ++len) {
         auto result = try_instructions(barcode, len);
         if (result) {
-            return result.value();
+            std::string instructions = result.value();
+            if constexpr (aoc::DEBUG) {
+                std::cerr << barcode << ", " << instructions.size() << ": "
+                          << pretty_print::repr(instructions) << "\n";
+            }
+            return instructions;
         }
     }
+    assert(false);
     return barcode;
 }
 
