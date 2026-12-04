@@ -15,13 +15,13 @@ jobs:
     runs-on: ubuntu-24.04
     name: Get changed files
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 2
 
       - name: Get changed files
         id: changed-files
-        uses: tj-actions/changed-files@v40
+        uses: tj-actions/changed-files@v47
         with:
           json: true
 
