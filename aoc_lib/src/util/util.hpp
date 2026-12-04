@@ -6,6 +6,7 @@
 #include <string>      // for string
 #include <type_traits> // for integral_constant
 #include <typeinfo>    // for type_info
+#include <utility>     // for forward
 
 template <typename... T>
 struct Debug; // IWYU pragma: keep
@@ -66,6 +67,28 @@ constexpr void constexpr_for(F const &f) {
         constexpr_for<Start + Inc, End, Inc>(f);
     }
 }
+
+namespace detail {
+template <class Fmt>
+concept Formatter = requires(Fmt fmt, std::ostream &os) {
+                        { fmt(os) };
+                    };
+}
+
+/**
+ * Helper class for cleaner UX around custom printing/formatting.
+ */
+template <detail::Formatter Fmt>
+struct StreamInsertionHelper {
+    Fmt fmt;
+    explicit StreamInsertionHelper(Fmt &&fmt) : fmt(std::forward<Fmt>(fmt)) {}
+
+    friend std::ostream &operator<<(std::ostream &os,
+                                    const StreamInsertionHelper &helper) {
+        helper.fmt(os);
+        return os;
+    }
+};
 
 } // namespace util
 
