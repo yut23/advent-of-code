@@ -15,8 +15,9 @@ int main(int argc, char **argv) {
 
     auto grid = aoc::day03::read_input(infile);
 
-    std::cout << aoc::day03::count_squares(grid) << "\n";
-    std::cout << aoc::day03::count_rotated_squares(grid) << "\n";
+    auto [part1, part2] = aoc::day03::count_squares(grid);
+    std::cout << part1 << "\n";
+    std::cout << part2 << "\n";
 
     return 0;
 }

@@ -25,44 +25,30 @@ auto read_input(std::istream &is) {
     return aoc::ds::Grid<bool>(trees);
 }
 
-int count_squares(const aoc::ds::Grid<bool> &grid) {
+std::pair<int, int> count_squares(const aoc::ds::Grid<bool> &grid) {
     assert(grid.width == grid.height);
 
-    int count = 0;
-    for (int s = 1; s < grid.width; ++s) {
-        for (int x = 0; x < grid.width - s; ++x) {
-            for (int y = 0; y < grid.height - s; ++y) {
-                if (grid.at(x, y) && grid.at(x + s, y) && grid.at(x, y + s) &&
-                    grid.at(x + s, y + s)) {
-                    ++count;
-                }
-            }
-        }
-    }
-
-    return count;
-}
-
-int count_rotated_squares(const aoc::ds::Grid<bool> &grid) {
-    assert(grid.width == grid.height);
-
-    int count = 0;
+    int part1 = 0;
+    int part2 = 0;
     for (int s = 1; s < grid.width; ++s) {
         for (int x_shift = 0; x_shift < s; ++x_shift) {
             for (int start_x = 0; start_x < grid.width - s; ++start_x) {
                 for (int start_y = 0; start_y < grid.height - s; ++start_y) {
-                    if (grid.at(start_x + x_shift, start_y) &&
-                        grid.at(start_x + s, start_y + x_shift) &&
-                        grid.at(start_x + s - x_shift, start_y + s) &&
-                        grid.at(start_x, start_y + s - x_shift)) {
-                        ++count;
+                    if (grid.at_unchecked(start_x + x_shift, start_y) &&
+                        grid.at_unchecked(start_x + s, start_y + x_shift) &&
+                        grid.at_unchecked(start_x + s - x_shift, start_y + s) &&
+                        grid.at_unchecked(start_x, start_y + s - x_shift)) {
+                        if (x_shift == 0) {
+                            ++part1;
+                        }
+                        ++part2;
                     }
                 }
             }
         }
     }
 
-    return count;
+    return {part1, part2};
 }
 
 } // namespace aoc::day03
