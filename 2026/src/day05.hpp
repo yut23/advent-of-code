@@ -103,18 +103,29 @@ struct ParentInfo {
 };
 
 constexpr Key ROOT = 0;
-std::map<Key, ParentInfo> solve_part_1(const std::vector<Button> &buttons) {
+template <aoc::Part PART>
+std::map<Key, ParentInfo> run_bfs(const std::vector<Button> &buttons) {
     std::map<Key, ParentInfo> parents{{ROOT, {static_cast<size_t>(-1), ROOT}}};
     const auto process_neighbors = [&buttons, &parents](Key value,
                                                         const auto &process) {
         for (size_t i = 0; i < buttons.size(); ++i) {
             int new_value = buttons[i].apply(value);
+            if constexpr (PART == aoc::PART_2) {
+                if (new_value > 9999) {
+                    continue;
+                }
+            }
             if (parents.try_emplace(new_value, ParentInfo{i, value}).second) {
                 process(new_value);
             }
         }
     };
-    const auto visit = [](Key /*value*/, int distance) { return distance < 3; };
+    const auto visit = [](Key /*value*/, int distance) {
+        if constexpr (PART == aoc::PART_2) {
+            return true;
+        }
+        return distance < 3;
+    };
     graph::bfs_manual_dedupe(/*source=*/ROOT, process_neighbors,
                              /*is_target=*/{}, visit);
     return parents;
@@ -130,6 +141,28 @@ std::vector<size_t> construct_path(Key node,
     }
     std::ranges::reverse(path);
     return path;
+}
+
+template <aoc::Part PART>
+int solve(const std::vector<Button> &buttons) {
+    int total = 0;
+    auto parents = run_bfs<PART>(buttons);
+    for (const auto &[value, _] : parents) {
+        total += value;
+        if constexpr (aoc::DEBUG) {
+            auto path = construct_path(value, parents);
+            std::cerr << value << ": ";
+            if (path.empty()) {
+                std::cerr << "(no buttons pushed)";
+            } else {
+                for (const auto idx : path) {
+                    std::cerr << buttons[idx].desc;
+                }
+            }
+            std::cerr << "\n";
+        }
+    }
+    return total;
 }
 
 } // namespace aoc::day05
