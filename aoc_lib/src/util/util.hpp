@@ -1,12 +1,15 @@
 #ifndef UTIL_HPP
 #define UTIL_HPP
 
-#include <iostream>    // for ostream, cout, streambuf
-#include <sstream>     // for ostringstream
-#include <string>      // for string
-#include <type_traits> // for integral_constant
-#include <typeinfo>    // for type_info
-#include <utility>     // for forward
+#include <charconv>     // for from_chars, to_chars
+#include <iostream>     // for ostream, cout, streambuf
+#include <sstream>      // for ostringstream
+#include <stdexcept>    // for invalid_argument
+#include <string>       // for string
+#include <system_error> // for make_error_code, system_error
+#include <type_traits>  // for integral_constant
+#include <typeinfo>     // for type_info
+#include <utility>      // for forward
 
 template <typename... T>
 struct Debug; // IWYU pragma: keep
@@ -89,6 +92,37 @@ struct StreamInsertionHelper {
         return os;
     }
 };
+
+/**
+ * Throwing wrapper for std::to_chars.
+ */
+template <typename... Args>
+char *to_chars_throwing(char *first, char *last, Args &&...args) {
+    auto [ptr, ec] = std::to_chars(first, last, std::forward<Args>(args)...);
+    if (ec != std::errc()) {
+        throw std::system_error(std::make_error_code(ec), "to_chars failed");
+    }
+    if (ptr == first) {
+        throw std::invalid_argument("to_chars didn't store any value");
+    }
+    return ptr;
+}
+
+/**
+ * Throwing wrapper for std::from_chars.
+ */
+template <typename... Args>
+const char *from_chars_throwing(const char *first, const char *last,
+                                Args &&...args) {
+    auto [ptr, ec] = std::from_chars(first, last, std::forward<Args>(args)...);
+    if (ec != std::errc()) {
+        throw std::system_error(std::make_error_code(ec), "from_chars failed");
+    }
+    if (ptr == first) {
+        throw std::invalid_argument("from_chars didn't parse any value");
+    }
+    return ptr;
+}
 
 } // namespace util
 
