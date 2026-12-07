@@ -227,6 +227,14 @@ std::ostream &print_repr(std::ostream &os, const ArithVector<T> &vec,
     return os;
 }
 
+} // namespace aoc::day06
+
+template <class T>
+struct pretty_print::has_custom_print_repr<aoc::day06::ArithVector<T>>
+    : pretty_print::has_any_print_repr<T> {};
+
+namespace aoc::day06 {
+
 void LightGraph::assign_positions(const std::array<Key, 3> &keys,
                                   const std::array<Pos, 3> &positions) {
     aoc::ds::Grid<Key> grid(side_length, side_length, -1);
@@ -346,9 +354,5 @@ void LightGraph::assign_positions(const std::array<Key, 3> &keys,
 }
 
 } // namespace aoc::day06
-
-template <class T>
-struct pretty_print::has_custom_print_repr<aoc::day06::ArithVector<T>>
-    : pretty_print::has_any_print_repr<T> {};
 
 #endif /* end of include guard: DAY06_HPP_5MH4WOH6 */
