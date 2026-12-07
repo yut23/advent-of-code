@@ -66,9 +66,9 @@ struct RowPermuter {
         return vec[row_order[r]];
     }
 
-    template <class T>
+    template <class T, class U>
     void pretty_print(std::ostream &os, const aoc::ds::Grid<T> &grid,
-                      const std::vector<T> &vec) const {
+                      const std::vector<U> &vec) const {
         auto field_width = os.width(0);
         for (int r = 0; r < grid.height; ++r) {
             auto row = *(grid.begin() + row_order[r]);
@@ -290,9 +290,9 @@ std::optional<RowPermuter> gauss_elim(aoc::ds::Grid<T> &A, std::vector<T> &b) {
  *
  * Based on https://www.statlect.com/matrix-algebra/Gauss-Jordan-elimination.
  */
-template <std::floating_point T>
+template <typename T, typename U>
 std::optional<RowPermuter> gauss_jordan_floating_point(aoc::ds::Grid<T> &A,
-                                                       std::vector<T> &b) {
+                                                       std::vector<U> &b) {
     int rows = A.height;
     int cols = A.width;
     assert(b.size() == static_cast<std::size_t>(rows));
@@ -312,9 +312,7 @@ std::optional<RowPermuter> gauss_jordan_floating_point(aoc::ds::Grid<T> &A,
         // normalize diagonal element to 1
         assert(rp(A, row, col) != 0);
         T f = rp(A, row, col);
-        if (rp(b, row) != 0) {
-            rp(b, row) /= f;
-        }
+        rp(b, row) /= f;
         for (int tmp = col; tmp < cols; ++tmp) {
             auto &x = rp(A, row, tmp);
             if (x != 0) {
