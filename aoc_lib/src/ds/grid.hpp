@@ -330,6 +330,11 @@ struct Grid {
     constexpr container_type &data() { return m_data; }
     constexpr const container_type &data() const { return m_data; }
 
+    constexpr void swap(Grid &other) {
+        assert(this->width == other.width && this->height == other.height);
+        this->m_data.swap(other.m_data);
+    }
+
     /**
      * Calls func(value[, pos]) for each position in the grid.
      */

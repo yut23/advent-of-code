@@ -8,117 +8,153 @@
 #ifndef DAY07_HPP_7VQTRHVE
 #define DAY07_HPP_7VQTRHVE
 
-#include "lib.hpp"    // for Pos, Delta, expect_input, read_vector, read_csv
-#include <functional> // for function
-#include <iostream>   // for istream
-#include <memory>     // for unique_ptr, make_unique
-#include <sstream>    // for istringstream
-#include <string>     // for string, getline
-#include <utility>    // for move, pair
+#include "ds/grid.hpp"    // for Grid
+#include "gauss_elim.hpp" // for gauss_jordan_fraction_free
+#include "lib.hpp"        // for Pos, expect_input, read_vector, read_csv
+#include <array>          // for array
+#include <cassert>        // for assert
+#include <iostream>       // for istream, cerr
+#include <memory>         // for unique_ptr, make_unique
+#include <sstream>        // for istringstream
+#include <string>         // for string, getline
+#include <unordered_map>  // for unordered_map
+#include <utility>        // for pair
+#include <vector>         // for vector
 
 namespace aoc::day07 {
 
-using LookupFunc = std::function<Pos(const std::string &key)>;
-
 struct Instruction {
-    virtual ~Instruction() = default;
-    virtual Pos get_pos(const LookupFunc &lookup) = 0;
+    // coefficients and variable names for the left-hand side of the pair of
+    // equations
+    std::vector<std::pair<int, std::string>> lhs;
+    // right-hand side of the pair of equations
+    Pos rhs;
 };
 
-struct AtInstruction : public Instruction {
-    Pos pos;
-
-    explicit AtInstruction(Pos &&pos_) : pos(std::move(pos_)) {}
-
-    Pos get_pos(const LookupFunc & /*lookup*/) override { return pos; }
-};
-
-struct FromInstruction : public Instruction {
-    Delta shift;
-    std::string start_name;
-
-    FromInstruction(Delta &&shift_, std::string &&start_name_)
-        : shift(std::move(shift_)), start_name(std::move(start_name_)) {}
-
-    Pos get_pos(const LookupFunc &lookup) override {
-        if (!cached_pos) {
-            cached_pos = lookup(start_name) + shift;
-        }
-        return *cached_pos;
-    }
-
+class LocationInstructions {
   private:
-    std::optional<Pos> cached_pos{};
-};
+    // each position has two columns in the left-hand side
+    // each instruction has two rows in the linear system
+    std::unordered_map<std::string, aoc::GenericPos<size_t>> loc_cols;
 
-struct BetweenInstruction : public Instruction {
-    std::string a_name;
-    std::string b_name;
+    std::unique_ptr<aoc::ds::Grid<int>> lhs;
+    std::vector<int> rhs;
 
-    BetweenInstruction(std::string &&a_name_, std::string &&b_name_)
-        : a_name(std::move(a_name_)), b_name(std::move(b_name_)) {}
-
-    Pos get_pos(const LookupFunc &lookup) override {
-        if (!cached_pos) {
-            Pos a = lookup(a_name);
-            Pos b = lookup(b_name);
-            cached_pos = Pos((a.x + b.x) / 2, (a.y + b.y) / 2);
+    void add_location(const std::string &key) {
+        if (loc_cols.try_emplace(key, next_loc_idx).second) {
+            next_loc_idx.x += 2;
+            next_loc_idx.y += 2;
         }
-        return *cached_pos;
     }
-
-  private:
-    std::optional<Pos> cached_pos{};
-};
-
-std::pair<std::string, std::unique_ptr<Instruction>>
-parse_instruction(const std::string &line) {
-    std::string name;
-    std::vector<std::string> rest;
-    {
-        std::istringstream iss(line);
-        iss >> name >> aoc::expect_input("is");
-        rest = aoc::read_vector<std::string>(iss);
+    aoc::GenericPos<size_t> get_location(const std::string &key) {
+        return loc_cols.at(key);
     }
-    if (rest[0] == "at") {
-        std::istringstream iss(rest[1]);
-        auto pos = aoc::read_csv<int>(iss);
-        return {name, std::make_unique<AtInstruction>(Pos(pos[0], pos[1]))};
-    } else if (rest[1] == "from") {
-        std::istringstream iss(rest[0]);
-        auto shift = aoc::read_csv<int>(iss);
-        return {name, std::make_unique<FromInstruction>(
-                          Delta(shift[0], shift[1]), std::move(rest[2]))};
-    } else if (rest[0] == "between") {
-        return {name, std::make_unique<BetweenInstruction>(std::move(rest[1]),
-                                                           std::move(rest[3]))};
-    }
-    assert(false);
-    return {"", nullptr};
-}
-
-class InstructionFollower {
-    std::unordered_map<std::string, std::unique_ptr<Instruction>> instructions;
-    LookupFunc lookup =
-        std::bind_front(&InstructionFollower::find_position, this);
 
   public:
-    static InstructionFollower read(std::istream &is);
-    Pos find_position(const std::string &key);
+    static LocationInstructions read(std::istream &is);
+    void solve_system();
+    Pos get_position(const std::string &key) const;
+    GenericPos<size_t> next_loc_idx{0, 1};
 };
 
-InstructionFollower InstructionFollower::read(std::istream &is) {
+LocationInstructions LocationInstructions::read(std::istream &is) {
     // read file line-by-line
-    InstructionFollower follower;
+    LocationInstructions li;
     std::string line;
+    std::vector<Instruction> instructions;
     while (std::getline(is, line)) {
-        follower.instructions.insert(parse_instruction(line));
+        std::string name;
+        std::vector<std::string> rest;
+        {
+            std::istringstream iss(line);
+            iss >> name >> aoc::expect_input("is");
+            rest = aoc::read_vector<std::string>(iss);
+        }
+        li.add_location(name);
+        if (rest[0] == "at") {
+            std::istringstream iss(rest[1]);
+            auto pos_parts = aoc::read_csv<int>(iss);
+            // name = shift
+            instructions.push_back({
+                .lhs = {{1, name}},
+                .rhs = {pos_parts[0], pos_parts[1]},
+            });
+        } else if (rest[1] == "from") {
+            std::istringstream iss(rest[0]);
+            auto shift_parts = aoc::read_csv<int>(iss);
+            const std::string &other = rest[2];
+            li.add_location(other);
+            instructions.push_back({
+                .lhs = {{1, name}, {-1, other}},
+                .rhs = {shift_parts[0], shift_parts[1]},
+            });
+        } else if (rest[0] == "between") {
+            const std::string &a = rest[1];
+            const std::string &b = rest[3];
+            // 2*name == a + b => 2*name - a - b == 0
+            li.add_location(a);
+            li.add_location(b);
+            instructions.push_back({
+                .lhs = {{2, name}, {-1, a}, {-1, b}},
+                .rhs = {0, 0},
+            });
+        } else {
+            assert(false);
+        }
     }
-    return follower;
+    // convert the instructions to a linear system
+    li.lhs = std::make_unique<aoc::ds::Grid<int>>(
+        /*width=*/li.loc_cols.size() * 2,
+        /*height=*/instructions.size() * 2);
+    li.rhs = std::vector<int>(li.lhs->height);
+    for (int row = 0; row < li.lhs->height; row += 2) {
+        const auto &instr = instructions[row / 2];
+        for (const auto &[coeff, name] : instr.lhs) {
+            const auto &col = li.get_location(name);
+            li.lhs->at(col.x, row + 0) = coeff;
+            li.lhs->at(col.y, row + 1) = coeff;
+        }
+        li.rhs[row + 0] = instr.rhs.x;
+        li.rhs[row + 1] = instr.rhs.y;
+    }
+    return li;
 }
 
-Pos InstructionFollower::find_position(const std::string &key) {
-    return instructions.at(key)->get_pos(lookup);
+void LocationInstructions::solve_system() {
+    auto rp = aoc::math::gauss_jordan_fraction_free(*lhs, rhs);
+    assert(rp);
+    rp->reorder(*lhs);
+    rp->reorder(rhs);
+}
+
+Pos LocationInstructions::get_position(const std::string &key) const {
+    const auto &cols = loc_cols.at(key);
+    if constexpr (aoc::DEBUG) {
+        std::cerr << "columns of " << key << ": " << cols << "\n";
+    }
+    // find the rows with 1s in the specified columns
+    std::array<size_t, 2> col_arr = {cols.x, cols.y};
+    std::array<int, 2> pos_arr;
+    for (size_t i = 0; i < 2; ++i) {
+        int col = col_arr[i];
+        int row;
+        for (row = 0; row < lhs->height; ++row) {
+            if (lhs->at(col, row) == 1) {
+                break;
+            }
+        }
+        assert(row < lhs->height);
+
+        // check that (col, row) is the only non-zero entry in the row
+        for (int c = 0; c < lhs->width; ++c) {
+            if (c == col)
+                continue;
+            assert(lhs->at(c, row) == 0);
+        }
+
+        pos_arr[i] = rhs[row];
+    }
+    return {pos_arr[0], pos_arr[1]};
 }
 
 } // namespace aoc::day07

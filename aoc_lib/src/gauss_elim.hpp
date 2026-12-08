@@ -23,6 +23,9 @@
 #include <vector>        // for vector
 // IWYU pragma: no_include <algorithm>  // for fill_n
 
+// single variable to turn on/off all the extra debug prints
+static constexpr bool VERBOSE = aoc::DEBUG && false;
+
 namespace aoc::math {
 struct RowPermuter {
     std::vector<std::size_t> row_order;
@@ -40,7 +43,7 @@ struct RowPermuter {
 
     void swap_rows(std::size_t i, std::size_t j) {
         if (i != j) {
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "swapping rows " << i << " and " << j << "\n";
             }
             std::swap(row_order[i], row_order[j]);
@@ -106,14 +109,15 @@ struct RowPermuter {
 
     template <class T>
     void reorder(aoc::ds::Grid<T> &grid) const {
-        assert(grid.height == row_order.size());
-        aoc::ds::Grid<T> tmp = aoc::ds::Grid<T>(grid.width, grid.height);
+        assert(grid.height ==
+               static_cast<decltype(grid.height)>(row_order.size()));
+        aoc::ds::Grid<T> tmp(grid.width, grid.height);
         for (std::size_t r = 0; r < row_order.size(); ++r) {
             for (int c = 0; c < grid.width; ++c) {
                 tmp.at(c, r) = grid.at(c, row_order[r]);
             }
         }
-        grid = std::move(tmp);
+        grid.swap(tmp);
     }
     template <class T>
     void reorder(std::vector<T> &vec) const {
@@ -122,7 +126,7 @@ struct RowPermuter {
         for (std::size_t i = 0; i < row_order.size(); ++i) {
             tmp[i] = vec[row_order[i]];
         }
-        vec = std::move(tmp);
+        vec.swap(tmp);
     }
 };
 
@@ -174,7 +178,7 @@ bool partial_pivot_first(const aoc::ds::Grid<T> &A, RowPermuter &rp,
         return false;
     }
     rp.swap_rows(row, pivot);
-    if constexpr (aoc::DEBUG) {
+    if constexpr (VERBOSE) {
         if (col != pivot) {
             std::cerr << std::setw(2);
             rp.pretty_print(std::cerr, A);
@@ -263,7 +267,7 @@ std::optional<RowPermuter> gauss_elim_fraction_free(aoc::ds::Grid<T> &A,
             for (std::size_t j = 1; j < n; ++j) {
                 rp(A, i, j) /= factor;
             }
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "reduced row " << i << " by a common factor of "
                           << factor << "\n";
             }
@@ -301,7 +305,7 @@ std::optional<RowPermuter> gauss_jordan_floating_point(aoc::ds::Grid<T> &A,
     for (int row = 0, col = 0; row < rows && col < cols; ++row, ++col) {
         while (rp(A, row, col) == 0 &&
                !detail::partial_pivot_first(A, rp, col, row)) {
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "skipping column " << col << "\n";
             }
             ++col;
@@ -332,7 +336,7 @@ std::optional<RowPermuter> gauss_jordan_floating_point(aoc::ds::Grid<T> &A,
                 rp(A, r, tmp) -= f * rp(A, row, tmp);
             }
         }
-        if constexpr (aoc::DEBUG) {
+        if constexpr (VERBOSE) {
             std::cerr << "row " << row << " done (col=" << col << ")\n"
                       << std::setw(2);
             rp.pretty_print(std::cerr, A, b);
@@ -369,7 +373,7 @@ std::optional<RowPermuter> gauss_jordan_fraction_free(aoc::ds::Grid<T> &A,
     for (int row = 0, col = 0; row < rows && col < cols; ++row, ++col) {
         while (rp(A, row, col) == 0 &&
                !detail::partial_pivot_first(A, rp, col, row)) {
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "skipping column " << col << "\n";
             }
             ++col;
@@ -400,7 +404,7 @@ std::optional<RowPermuter> gauss_jordan_fraction_free(aoc::ds::Grid<T> &A,
             for (int j = 0; j < cols; ++j) {
                 rp(A, row, j) /= factor;
             }
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "reduced row " << row << " by a common factor of "
                           << factor << " at start\n";
             }
@@ -453,12 +457,12 @@ std::optional<RowPermuter> gauss_jordan_fraction_free(aoc::ds::Grid<T> &A,
                 assert(rp(A, row, j) % factor == 0);
                 rp(A, row, j) /= factor;
             }
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "reduced row " << row << " by a common factor of "
                           << factor << " at end\n";
             }
         }
-        if constexpr (aoc::DEBUG) {
+        if constexpr (VERBOSE) {
             std::cerr << "row " << row << " done (col=" << col << ")\n"
                       << std::setw(3);
             rp.pretty_print(std::cerr, A, b);
@@ -482,7 +486,7 @@ std::optional<RowPermuter> gauss_jordan_fraction_free(aoc::ds::Grid<T> &A,
         }
         if (factor != 1) {
             scale_row(row, factor);
-            if constexpr (aoc::DEBUG) {
+            if constexpr (VERBOSE) {
                 std::cerr << "reduced row " << row << " by a common factor of "
                           << factor << " (final)\n";
             }

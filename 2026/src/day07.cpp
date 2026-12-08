@@ -7,16 +7,21 @@
 
 #include "day07.hpp"
 #include "lib.hpp"
-#include <fstream>  // for ifstream
 #include <iostream> // for cout
 
 int main(int argc, char **argv) {
-    std::ifstream infile = aoc::parse_args(argc, argv).infile;
+    auto args = aoc::parse_args(argc, argv);
+    auto location_instructions =
+        aoc::day07::LocationInstructions::read(args.infile);
 
-    auto instruction_follower = aoc::day07::InstructionFollower::read(infile);
-
-    aoc::Pos shovel = instruction_follower.find_position("SHOVEL");
+    location_instructions.solve_system();
+    aoc::Pos shovel = location_instructions.get_position("SHOVEL");
     std::cout << shovel.x << "," << shovel.y << "\n";
+
+    if (args.input_type != aoc::InputType::EXAMPLE) {
+        aoc::Pos x = location_instructions.get_position("X");
+        std::cout << x.x << "," << x.y << "\n";
+    }
 
     return 0;
 }
