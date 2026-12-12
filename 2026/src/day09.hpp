@@ -52,6 +52,8 @@ std::optional<bool> check_connection(char c, AbsDirection incoming_dir) {
     case AbsDirection::west:
         return c == '-' || c == 'F' || c == 'L';
     }
+    assert(false);
+    return std::nullopt;
 }
 
 void print_board(std::ostream &os, const Mainboard &mb) {
