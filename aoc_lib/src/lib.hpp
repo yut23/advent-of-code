@@ -743,6 +743,10 @@ std::vector<T> read_vector(std::istream &is) {
     }
     return vec;
 }
+template <typename T>
+std::vector<T> read_vector(std::istream &&is) {
+    return read_vector<T>(is);
+}
 
 /**
  * @brief Reads comma-separated values from a stream into a vector.

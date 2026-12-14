@@ -124,6 +124,15 @@ const char *from_chars_throwing(const char *first, const char *last,
     return ptr;
 }
 
+/**
+ * Throwing wrapper for std::from_chars, operating on a std::string_view.
+ */
+template <typename... Args>
+const char *from_chars_throwing(const std::string_view sv, Args &&...args) {
+    return from_chars_throwing(sv.data(), sv.data() + sv.size(),
+                               std::forward<Args>(args)...);
+}
+
 } // namespace util
 
 #ifdef __GNUG__
