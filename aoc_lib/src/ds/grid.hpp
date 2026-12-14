@@ -259,11 +259,14 @@ struct Grid {
     constexpr inline std::size_t get_index(size_type x, size_type y) const {
         return y * width + x;
     }
-    constexpr inline std::size_t get_index(const Pos &pos) const {
+    template <std::integral int_type>
+    constexpr inline std::size_t
+    get_index(const GenericPos<int_type> &pos) const {
         return get_index(pos.x, pos.y);
     }
-    constexpr Pos index_to_pos(std::size_t index) const {
-        return Pos(index % width, index / width);
+    template <std::integral int_type = int>
+    constexpr GenericPos<int_type> index_to_pos(std::size_t index) const {
+        return GenericPos<int_type>(index % width, index / width);
     }
 
     constexpr iterator begin() noexcept { return iterator(m_data, width); }
@@ -287,7 +290,8 @@ struct Grid {
     constexpr bool in_bounds(size_type x, size_type y) const noexcept {
         return y >= 0 && x >= 0 && y < height && x < width;
     }
-    constexpr bool in_bounds(const Pos &pos) const noexcept {
+    template <std::integral int_type>
+    constexpr bool in_bounds(const GenericPos<int_type> &pos) const noexcept {
         return in_bounds(pos.x, pos.y);
     }
 
@@ -306,14 +310,21 @@ struct Grid {
     }
 
     // indexing by Pos
-    constexpr reference at(const Pos &pos) { return at(pos.x, pos.y); }
-    constexpr const_reference at(const Pos &pos) const {
+    template <std::integral int_type>
+    constexpr reference at(const GenericPos<int_type> &pos) {
         return at(pos.x, pos.y);
     }
-    constexpr reference operator[](const Pos &pos) {
+    template <std::integral int_type>
+    constexpr const_reference at(const GenericPos<int_type> &pos) const {
+        return at(pos.x, pos.y);
+    }
+    template <std::integral int_type>
+    constexpr reference operator[](const GenericPos<int_type> &pos) {
         return m_data[get_index(pos.x, pos.y)];
     }
-    constexpr const_reference operator[](const Pos &pos) const {
+    template <std::integral int_type>
+    constexpr const_reference
+    operator[](const GenericPos<int_type> &pos) const {
         return m_data[get_index(pos.x, pos.y)];
     }
 
