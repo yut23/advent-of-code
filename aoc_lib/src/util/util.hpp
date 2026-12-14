@@ -112,10 +112,13 @@ char *to_chars_throwing(char *first, char *last, Args &&...args) {
 /**
  * Throwing wrapper for std::from_chars.
  */
-template <typename... Args>
-const char *from_chars_throwing(const char *first, const char *last,
+template <typename T, typename... Args>
+    requires(sizeof...(Args) <= 1 &&
+             (std::integral<T> || std::floating_point<T>))
+const char *from_chars_throwing(const char *first, const char *last, T &value,
                                 Args &&...args) {
-    auto [ptr, ec] = std::from_chars(first, last, std::forward<Args>(args)...);
+    auto [ptr, ec] =
+        std::from_chars(first, last, value, std::forward<Args>(args)...);
     if (ec != std::errc()) {
         throw std::system_error(std::make_error_code(ec), "from_chars failed");
     }
@@ -128,9 +131,12 @@ const char *from_chars_throwing(const char *first, const char *last,
 /**
  * Throwing wrapper for std::from_chars, operating on a std::string_view.
  */
-template <typename... Args>
-const char *from_chars_sv_throwing(const std::string_view sv, Args &&...args) {
-    return from_chars_throwing(sv.data(), sv.data() + sv.size(),
+template <typename T, typename... Args>
+    requires(sizeof...(Args) <= 1 &&
+             (std::integral<T> || std::floating_point<T>))
+const char *from_chars_throwing(const std::string_view sv, T &value,
+                                Args &&...args) {
+    return from_chars_throwing(sv.data(), sv.data() + sv.size(), value,
                                std::forward<Args>(args)...);
 }
 

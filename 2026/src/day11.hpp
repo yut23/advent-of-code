@@ -35,11 +35,11 @@ struct Instruction {
         if (words[3] == "+") {
             assert(words[2] == "acc");
             i.type = Type::ADD;
-            util::from_chars_sv_throwing(words[4], i.arg);
+            util::from_chars_throwing(words[4], i.arg);
         } else if (words[3] == "-") {
             assert(words[4] == "acc");
             i.type = Type::SUB;
-            util::from_chars_sv_throwing(words[2], i.arg);
+            util::from_chars_throwing(words[2], i.arg);
         } else {
             assert(false);
         }
@@ -53,7 +53,7 @@ struct Instruction {
             } else {
                 assert(false);
             }
-            util::from_chars_sv_throwing(words[8], i.cond_val);
+            util::from_chars_throwing(words[8], i.cond_val);
         }
 
         return i;
