@@ -6,6 +6,7 @@
 #include <sstream>      // for ostringstream
 #include <stdexcept>    // for invalid_argument
 #include <string>       // for string
+#include <string_view>  // for string_view
 #include <system_error> // for make_error_code, system_error
 #include <type_traits>  // for integral_constant
 #include <typeinfo>     // for type_info
@@ -128,7 +129,7 @@ const char *from_chars_throwing(const char *first, const char *last,
  * Throwing wrapper for std::from_chars, operating on a std::string_view.
  */
 template <typename... Args>
-const char *from_chars_throwing(const std::string_view sv, Args &&...args) {
+const char *from_chars_sv_throwing(const std::string_view sv, Args &&...args) {
     return from_chars_throwing(sv.data(), sv.data() + sv.size(),
                                std::forward<Args>(args)...);
 }

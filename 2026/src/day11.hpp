@@ -8,10 +8,13 @@
 #ifndef DAY11_HPP_T6QYQXSD
 #define DAY11_HPP_T6QYQXSD
 
-#include "lib.hpp"  // for read_vector
-#include <iostream> // for istream
-#include <sstream>  // for istringstream
-#include <string>   // for string, getline
+#include "lib.hpp"       // for read_vector
+#include "util/util.hpp" // for from_chars_sv_throwing
+#include <cassert>       // for assert
+#include <iostream>      // for istream
+#include <sstream>       // for istringstream
+#include <string>        // for string, getline
+#include <vector>        // for vector
 
 namespace aoc::day11 {
 
@@ -32,11 +35,11 @@ struct Instruction {
         if (words[3] == "+") {
             assert(words[2] == "acc");
             i.type = Type::ADD;
-            util::from_chars_throwing(words[4], i.arg);
+            util::from_chars_sv_throwing(words[4], i.arg);
         } else if (words[3] == "-") {
             assert(words[4] == "acc");
             i.type = Type::SUB;
-            util::from_chars_throwing(words[2], i.arg);
+            util::from_chars_sv_throwing(words[2], i.arg);
         } else {
             assert(false);
         }
@@ -50,7 +53,7 @@ struct Instruction {
             } else {
                 assert(false);
             }
-            util::from_chars_throwing(words[8], i.cond_val);
+            util::from_chars_sv_throwing(words[8], i.cond_val);
         }
 
         return i;
