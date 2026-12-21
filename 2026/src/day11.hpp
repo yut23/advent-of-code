@@ -140,6 +140,8 @@ struct Instruction {
         case Condition::GREATER:
             return acc > cond_val;
         }
+        assert(false);
+        __builtin_unreachable();
     }
 
     long evaluate(long acc) const {
@@ -153,7 +155,7 @@ struct Instruction {
             return arg - acc;
         }
         assert(false);
-        return 0;
+        __builtin_unreachable();
     }
 
     std::pair<std::optional<long>, std::optional<long>>
