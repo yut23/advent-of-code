@@ -2,6 +2,7 @@
 #define UTIL_HPP
 
 #include <charconv>     // for from_chars, to_chars
+#include <concepts>     // for floating_point, integral
 #include <iostream>     // for ostream, cout, streambuf
 #include <sstream>      // for ostringstream
 #include <stdexcept>    // for invalid_argument
