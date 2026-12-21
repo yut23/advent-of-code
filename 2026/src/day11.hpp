@@ -70,12 +70,11 @@ void RangeSet::emplace(long lo, long hi) {
         if (it->first == hi + 1) {
             // update hi and erase the next range
             hi = it->second;
-            m_data.erase(it);
+            it = m_data.erase(it);
         }
     }
     assert(lo <= hi);
-    bool inserted = m_data.emplace(lo, hi).second;
-    assert(inserted);
+    m_data.emplace_hint(it, lo, hi);
 }
 
 size_t RangeSet::total_size() const {
