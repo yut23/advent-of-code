@@ -34,6 +34,7 @@
 # these are internal
 { include: ["<bits/std_abs.h>", "private", "<cstdlib>", "public" ] },
 { include: ["<bits/uses_allocator.h>", "private", "<memory>", "public" ] },
+{ include: ["<bits/chrono.h>", "private", "<chrono>", "public" ] },
 # IWYU thinks this is from <variant> if it's included from anywhere
 { symbol: ["std::tuple", "private", "<tuple>", "public" ] },
 # use cassert, not assert.h
